@@ -1,0 +1,15 @@
+h2|Tidtabell
+
+[table:syntax(cells)|>
+^ Tur
+| Tid
+| Plats
+> Utresa
+| 18.00
+| [a:"/kaj"|Södra kajen]
+> Hemresa
+|
+| Fyren
+<]
+
+Alla tider är lokala.

@@ -1,0 +1,24 @@
+h2|Kontrollera tjänsten
+
+[ol|>
+> Läs första värdet
+[code:python|>>
+if svar:
+    print(svar[0])
+<<]
+> Visa början på en lista
+[raw|>>
+[ul|>
+<]
+<<]
+> Läs loggen
+[bazer.ruta|>
+[bazer.logg|>>
+<]
+[oklar|>
+<<]
+<]
+> Stäng anslutningen
+<]
+
+Nästa körning kl. 18.30.

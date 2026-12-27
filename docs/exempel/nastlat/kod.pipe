@@ -1,0 +1,13 @@
+h2|Kontrollera tjänsten
+
+[ol|>
+> Hämta data
+> Kontrollera svaret
+[code:python|>>
+if svar:
+    print(svar[-1])
+<<]
+> Spara resultatet
+<]
+
+Stäng anslutningen.

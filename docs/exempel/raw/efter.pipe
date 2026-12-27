@@ -1,0 +1,10 @@
+h2|Skriv av exakt
+
+Skriv [[raw|[p|]|]] i filen. Spara den i [raw|C:\Temp|].
+
+[raw|>>
+    Södra kajen
+    Brygga 5
+
+    Märkning  [b|last]
+<<]

@@ -3,6 +3,10 @@
 Det här är ett förslag för [återstartsplanen](../PLAN.md). Exemplen beskriver
 den tänkta betydelsen. Dagens parser kan ännu inte läsa dem pålitligt.
 
+I [förslaget till första versionen](ELEMENT.md) prövar vi även `b|ord`
+och `i|ord` som filsyntax. [Sju skrivprov med facit](SKRIVPROV.md)
+visar vilka ändringar den visuella redigeraren då behöver klara.
+
 ## Hur mycket syntax behöver en läsare se?
 
 Läs först [hela utflykten](exempel/grund.pipe) i ren text. Prova sedan
@@ -40,7 +44,60 @@ Till vänster om `|` beskriver man elementet. Till höger står det som
 läsaren ser. **En kortform behöver ett självklart slut.** För en rubrik
 är det radslutet. För fetstil väljer författaren själv var spannet slutar.
 
-## Sju beslut att pröva
+## Block med egna gränser
+
+**Antalet pilar styr hur Pipe hittar slutet.** En pil tillåter nästling.
+Två eller fler låter elementet ta emot hela innehållet ordagrant.
+Samma regel gäller för alla namn, även när ett tillägg saknas.
+
+| Öppning | Avslutning | Vad Pipe letar efter i blocket |
+| --- | --- | --- |
+| `[namn\|>` | `<]` | Nya block och slutet på det senast öppnade blocket |
+| `[namn\|>>` | `<<]` | Bara den egna slutraden |
+| `[namn\|>>>` | `<<<]` | Bara den egna slutraden, så att `<<]` kan ingå i innehållet |
+
+```text
+[ol|>
+> Läs första turen
+[code:js|>>
+turer[0]
+<<]
+> Kontrollera avgångstiden
+<]
+```
+
+Här stänger `<<]` kodblocket och `<]` listan. Två nästlade listor
+använder båda en pil. Djupet påverkar aldrig antalet pilar.
+Öppning och avslutning står på egna rader även för ett tomt block.
+
+1. Läs en enda `[`, elementnamnet, eventuella egenskaper, `|` och en
+   eller flera `>` direkt följda av ett radslut. Läs klart citerade
+   värden först. I `[code|> fil.txt|]` hör `>` till koden i löptexten.
+2. Indrag är frivilligt. Hoppa över inledande mellanslag och tabbar
+   bara när gränserna känns igen. Spara alla tecken. Inget indrag
+   räknas bort från en innehållsrad.
+3. I ett strukturerat block (`|>`) öppnar varje ny blockdeklaration
+   ett barn. `<]` stänger det innersta öppna blocket i detta läge.
+   I ett ordagrant block (`|>>` eller längre) är även öppningar och
+   andra blockslut data. Slutraden ska efter eventuellt indrag ha
+   ett `<` för varje `>` i öppningen och därefter en enda `]`.
+   Inga tecken får följa efter `]` på raden. Den kan sluta vid filslut.
+4. Radslutet efter öppningen och det närmast före avslutningen hör
+   till ramen. Intilliggande öppnings- och avslutningsrader ger tomt
+   innehåll. En extra tomrad efter en innehållsrad bevarar ett
+   avslutande radslut i innehållet.
+5. Kontrollera sedan vilka former och barn elementet tillåter. `raw`
+   och `code` kräver minst två pilar i blockform. `[code|>` läses
+   alltså strukturerat och markeras som fel. Bevara ett okänt block
+   exakt. Vid en saknad eller oväntad avslutare, visa felet och
+   bevara den osäkra delen i källäge. Gissa aldrig en gräns.
+
+Se [fler exempel på block](FLERRADIGT.md) och [fri nästling med okända
+tillägg](FRI-NASTLING.md). I [listor och tabeller](LISTOR-TABELLER.md)
+provar vi `>` för poster och tabellrader samt `:syntax(cells)` som
+ett uttryckligt val för en cell per källrad.
+
+## Åtta områden att pröva
 
 ### 1. Radindelning och stycken
 
@@ -122,20 +179,60 @@ särskilt hur lätt resultatet är att ändra för hand efteråt.
 
 ### 4. Egenskaper och länkar
 
-Börja med ett namngivet fält för länkens mål. Citattecken låter värdet
-innehålla kommatecken, parenteser och lodstreck. Inuti värdet står `\"` för
-ett citattecken och `\\` för ett omvänt snedstreck. Länkar får innehålla
-formaterad text men inte andra länkar.
+`url` är **standardegenskap för `a`**. Följande rader visar samma
+klickbara text ”nästa tur” och har samma mål.
+
+```text
+Se [a:url("/turer(2)")|nästa tur] för tider.
+Se [a:"/turer(2)"|nästa tur] för tider.
+```
+
+I den andra raden har skribenten utelämnat `url` och parenteserna.
+Kolonet står kvar. Adressen är fortfarande obligatorisk. `[a|nästa tur]`
+saknar mål, även om länktexten råkar se ut som en adress.
+
+#### När får namnet utelämnas?
+
+- Varje element får utse högst en standardegenskap. Elementets definition
+  avgör vad ett namnlöst värde betyder. I förslaget har `a` egenskapen
+  `url` och `code` egenskapen `language`.
+- Ett enda namnlöst värde får stå först, direkt efter elementnamnet och
+  eventuell storlek, med `:` som inledning. Övriga egenskaper måste
+  anges med namn. Flera argument till samma egenskap kräver den fulla
+  formen `:namn(värde1, värde2)`.
+- Varje egenskap får anges en gång. `[a:"/karta":url("/hamn")|Karta]`
+  anger `url` två gånger. Markera felet och behåll källtexten. Det finns
+  inget säkert sätt att välja adress åt skribenten.
+
+En enkel identifierare får skrivas utan citattecken. Prova bokstav eller
+understreck först, sedan bokstäver, siffror, understreck eller bindestreck.
+`[a:karta|Karta]` och `[a:url("karta")|Karta]` har båda det relativa målet
+`karta`. Ett inledande snedstreck ändrar målet och kräver citattecken,
+som i `[a:"/karta"|Karta]`. Samma regler gäller för namngivna värden.
+
+Inuti citattecknen hör kommatecken, parenteser, kolon, hakparenteser
+och lodstreck till värdet. `\"` står för ett citattecken och `\\` för
+ett omvänt snedstreck. Länktexten börjar efter deklarationens `|` och
+får innehålla formatering. En länk får aldrig innehålla en annan länk.
+Hakparenteserna runt `a` krävs även när man utelämnar `url`.
+
+#### Vad ändras i filen?
+
+Byt mål i länkdialogen på båda raderna. Det enda som behöver ändras är
+siffran i respektive adress.
 
 ```diff
 -Se [a:url("/turer(2)")|nästa tur] för tider.
 +Se [a:url("/turer(3)")|nästa tur] för tider.
+-Se [a:"/turer(2)"|nästa tur] för tider.
++Se [a:"/turer(3)"|nästa tur] för tider.
 ```
 
-Prova även `[a:"/turer(2)"|nästa tur]` på papper. Den är kortare,
-men kräver att skribenten känner till elementets standardegenskap.
-Välj ett skrivsätt för nya länkar när vi har provat båda. Om långa adresser
-stör läsningen är [utkastets referenser](https://github.com/bazer/pipe/blob/f22428d280a38aeff638101052fd227995c301c4/docs/spec.pipe#L57-L67)
+Behåll befintliga citattecken. Lägg till dem om det nya värdet kräver
+det. Prova själv i [skrivprov 5](SKRIVPROV.md#5-länkar) och jämför med
+[reglerna för redigeraren](ELEMENT.md#standardegenskaper).
+
+Om långa adresser stör läsningen är [utkastets referenser](spec.pipe#L57-L67)
 nästa sak att utforska. Ett namngivet mål bör överleva att rubriktexten
 ändras. Dubbla mål behöver en synlig varning.
 
@@ -148,8 +245,9 @@ Skriv \[b|exempel\] för att visa syntaxen.
 h1\|Detta ska synas som text.
 ```
 
-Ett ensamt lodstreck är text. Bara en känd blockinledning i början av en rad
-eller en elementdeklaration inom hakparenteser ger det särskild betydelse.
+Ett ensamt lodstreck är text. I en elementdeklaration skiljer det
+deklarationen från innehållet. I `raw` och `code` i löptext ingår det
+också i [avslutningen](#8-ordagrann-text-och-kod).
 I löptext kan `\[`, `\]`, `\|` och `\\` användas för bokstavliga tecken.
 Ett omvänt snedstreck framför andra tecken bevaras, exempelvis i `C:\Temp`.
 En vanlig hänvisning som `[12]` ska gå att skriva direkt.
@@ -187,6 +285,80 @@ egenskaper. Ett skyddat område är ett sätt att rädda data i en främmande
 eller trasig fil. Det räcker aldrig för att en giltig Pipe-funktion ska
 räknas som visuellt implementerad.
 
+### 8. Ordagrann text och kod
+
+`raw` visar text med omgivningens typografi. `code` visar samma tecken
+som kod. Jämför de tre användningarna i en handledning.
+
+```text
+Skriv [raw|[b|hej]|] i källtexten.
+Kodexemplet är [code:pipe|[b|hej]|].
+Resultatet blir [b|hej].
+```
+
+De två första raderna visar de sju tecknen `[b|hej]`. Bara den sista
+visar ordet **hej** i fetstil. Mellan avgränsarna i `raw` och `code`
+är även `\`, `%`, `[_]`, `[n]` och ensamma lodstreck vanliga tecken.
+Inga escape-sekvenser eller underelement tolkas där.
+
+`[code:js|items[0]|]` och `[code:language("js")|items[0]|]` anger
+samma språk. Utan språk fungerar `[code|items[0]|]` lika bra. Språket
+kan styra färgläggningen. Det påverkar aldrig var innehållet tar slut.
+
+#### I en mening eller i ett eget block
+
+I löptext börjar innehållet direkt efter `|` och slutar vid första
+`|]` på samma källrad för en enkel ram. Som egna block använder `raw`
+och `code` [ordagrann läsning](#block-med-egna-gränser) med minst
+två pilar, normalt `|>>` och `<<]`.
+
+```text
+Använd [code|items[0]|] för första posten.
+
+[code:js|>>
+const first = items[0];
+<<]
+
+[raw|>>
+    Södra kajen
+    Brygga 4
+<<]
+```
+
+En ensam kodrad mellan avgränsarna är fortfarande ett block.
+`[code|items[0]|]` på en enda källrad är kod i ett stycke.
+Det är placeringen av avgränsarna som gör skillnaden.
+
+Bevara innehållets radslut, indrag, tabbar och blankrader exakt.
+Ta aldrig bort gemensamt indrag.
+
+#### När avslutaren ingår i texten
+
+**I löptext** ökar man antalet hakparenteser i båda ändar tills
+avslutaren är ledig. Nästa `]` kan tillhöra ett omgivande element.
+
+**I ett ordagrant block** ökar man i stället antalet pilar i båda
+ändar. Behåll en hakparentes i varje ände. Öka bara när en hel
+innehållsrad efter eventuellt indrag skulle stänga blocket.
+
+```text
+Ett tomt stycke skrivs [[code:pipe|[p|]|]].
+Ett lodstreck skrivs [raw|||].
+
+[code:pipe|>>>
+[code:js|>>
+const example = "<<]";
+<<]
+<<<]
+```
+
+Här kräver den ensamma raden `<<]` tre pilar runt Pipe-exemplet.
+`<<]` mitt i strängen och en ensam rad `<]` ryms i ett block med
+två pilar. Behåll en längre ram när innehållet ändras igen.
+
+Se [skrivprov 6](SKRIVPROV.md#6-ordagrann-text) och
+[skrivprov 7](SKRIVPROV.md#7-kod) för redigering och ångra.
+
 ## Två fler skrivprov
 
 **Mötesprotokoll.** Flytta beslutet till ett annat avsnitt, byt ansvarig
@@ -215,8 +387,8 @@ Skriv \[b|varm tröja\] i källtexten.
 I den visuella vyn ser du [b|varm tröja].
 ```
 
-Om handledningen blir svår att skriva är det ett konkret skäl att
-prioritera ett läsbart sätt att ange ordagrann text och kod.
+Jämför med `Skriv [code:pipe|[b|varm tröja]|] i källtexten.`
+Vilken version är lättast att kopiera från filen och använda direkt?
 
 ## Vad vi behöver avgöra efter proven
 
@@ -228,8 +400,8 @@ prioritera ett läsbart sätt att ange ordagrann text och kod.
   brev? Prova att skriva ett skalexempel, en sökväg och en lista.
 
 [Grammatikskisserna](https://github.com/bazer/pipe/blob/f22428d280a38aeff638101052fd227995c301c4/docs/grammar.pipe)
-innehåller flera konkurrerande list- och tabellformer. Låt en verklig
-omflyttning av en listpost och en ändring i en tabellcell avgöra vilka
-som går vidare. Kommentarer, automatisk innehållsförteckning och inkludering
+innehåller flera konkurrerande list- och tabellformer. Jämför med
+[skrivproven för block](SKRIVPROV.md#fortsatta-prov-med-block).
+Kommentarer, automatisk innehållsförteckning och inkludering
 av andra filer behöver också egna regler för vad användaren ser och faktiskt
 ändrar innan de tas in i språket.

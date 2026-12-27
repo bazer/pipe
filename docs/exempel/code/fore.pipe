@@ -1,0 +1,17 @@
+h2|Första värdet
+
+Använd [code:js|items[0]|] för att läsa det första värdet.
+
+[code:language("js")|>>
+const items = ["[p|]", "<<]"];
+console.log(items[0]);
+<<]
+
+Så här skriver du exemplet i Pipe.
+
+[code:pipe|>>
+[code:js|>>
+console.log(items[0]);
+<<]
+
+Prova sedan med en annan lista.

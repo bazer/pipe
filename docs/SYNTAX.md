@@ -6,6 +6,11 @@ den tänkta betydelsen. Dagens parser kan ännu inte läsa dem pålitligt.
 I [förslaget till första versionen](ELEMENT.md) prövar vi även `b|ord`
 och `i|ord` som filsyntax. [Sju skrivprov med facit](SKRIVPROV.md)
 visar vilka ändringar den visuella redigeraren då behöver klara.
+[standard.pipe](../standard.pipe) beskriver tolv element med Pipes egna
+[deklarationer och vymallar](#elementdefinitioner-och-vymallar).
+`ul`, `ol` och `table` använder [namngivna platser och upprepning](#namngivna-platser-och-upprepning).
+Element kan erbjuda [redigeringskommandon](#redigeringskommandon)
+för de platser som är aktiva i vyn.
 
 ## Hur mycket syntax behöver en läsare se?
 
@@ -97,6 +102,390 @@ tillägg](FRI-NASTLING.md). I [listor och tabeller](LISTOR-TABELLER.md)
 provar vi `>` för poster och tabellrader samt `:syntax(cells)` som
 ett uttryckligt val för en cell per källrad.
 
+## Dokumenthuvud
+
+`syntax` är standardegenskap för `pipe`. En fil kan börja med
+`[pipe:1.0]` på egen rad. När filen har metadata, beroenden eller
+lokala definitioner använder vi ett vanligt strukturerat block.
+
+```text
+[pipe:1.0|>
+  title:"Resan till fyren"
+  author:"Sebastian Öberg"
+
+  use:"bazer/resor":version("1.3.2"):as(resa)
+  use:"bazer/info":version("2.0.0"):as(info)
+<]
+
+h1|Resan till fyren
+```
+
+### Hur läsaren väljer språkversion
+
+1. Känn igen högst ett huvud på första fysiska raden efter en eventuell
+   UTF-8-signatur. Inledande mellanslag och tabbar är tillåtna.
+   `[pipe:1.0|>`, `[pipe:"1.0"|>` och `[pipe:syntax("1.0")|>` anger
+   samma version. `[pipe:1.0:syntax("1.0")|>` anger den två gånger
+   och är fel. Ett huvud måste ange versionen.
+2. Läs denna första rad med en liten stabil grammatik som känner till
+   `pipe.syntax` redan innan standardbiblioteket är tillgängligt.
+   Versionsvärdet har formen `huvudversion.delversion`, med siffror i
+   båda delarna. Bevara stavningen. `1.10` och `1.1` är skilda versioner.
+3. Välj syntax innan resten av huvudet läses. Vid okänd version eller
+   ett trasigt versionsfält, bevara filen i källäge utan att läsa in
+   tillägg. En rad som liknar ett huvud senare i filen får aldrig byta
+   syntax. För filer helt utan huvud provar vi en fast grundversion
+   så att en ny editor inte ändrar deras betydelse. `1.0` är ett
+   exempelnummer för det här försöket.
+4. Läs huvudets deklarationer, kontrollera definitioner och beroenden
+   och använd sedan det färdiga registret för dokumentet. Själva
+   huvudet syns i dokumentets inställningar. `title` skapar ingen
+   automatisk rubrik i brödtexten.
+
+En uppgradering är en separat åtgärd. Läs med den gamla grammatiken,
+visa diffen och läs den föreslagna filen med den nya. Jämför innehåll
+och struktur innan ändringen godkänns. Vanligt sparande behåller versionen.
+
+### En deklaration per rad
+
+I ett sammanhang där Pipe väntar sig deklarationer får en hel rad
+utan eget innehåll skrivas utan yttre hakparenteser. `title:"Resan"`
+och `[title:"Resan"]` är likvärdiga. `title` och `author` tar var sitt
+textvärde. `use` kan upprepas för flera paket. Regeln används i `pipe`,
+`element`, `content`, `view`, `repeat`, `editor` och `command` samt i
+roller som innehåller deklarationer. Den gäller även `body` i en mall. I ett vanligt stycke
+är `title:"Resan"` vanlig text.
+
+- Läs hela raden med samma regler för namn, egenskaper och citerade
+  värden som i hakparenteser. `title:"Tid: 18.00 | Kaj [A]"` har ett
+  enda värde. Tillåt tomrader. Två deklarationer på samma rad, ett öppet
+  citattecken eller en okänd deklaration markeras och bevaras.
+- Behåll alltid öppningen `[namn|>` och slutraden `<]` för nästlade
+  block. `element:varning|>` utan `[` öppnar inget block. Då behöver
+  [blockläsaren](#block-med-egna-gränser) inga nya regler för nästling.
+- Skriv nya deklarationer utan hakparenteser och med två mellanslag
+  per nivå i dokumentation, verktyg och editor. Indrag visar struktur
+  för läsaren. Gränserna avgör tillhörigheten. Vid vanlig redigering
+  bevaras befintliga indrag, hakparenteser, tomrader och radslut.
+  Ordagrant innehåll får aldrig något automatiskt prefix.
+
+### Använda paket
+
+`use` gör ett pakets element tillgängliga under ett lokalt namn.
+Paketnamnet är standardegenskap. I exemplet ovan avser `resa.tur`
+elementet `tur` i `bazer/resor`. Aliaset i `as` måste vara unikt i
+dokumentet. Ett paket kan också ligga intill dokumentet.
+
+```text
+use:"bazer/info":version("2.0.0"):path("./info.pipe"):as(info)
+```
+
+Lös `path` relativt filen som innehåller deklarationen, inom projektets
+tillåtna sökvägar. Utan `path` söker värden bland tillgängliga paket.
+Kontrollera paketets namn och angiven exakt version även för lokala
+filer. Saknas en matchning bevaras berörda element som okänd källa.
+Övriga delar kan fortfarande redigeras. Ingen deklaration får på egen
+hand installera paket eller starta kod. `use` infogar ingen dokumenttext.
+
+## Elementdefinitioner och vymallar
+
+Vi kombinerar deklarationer för egenskaper och innehåll (B) med
+valfria mallar för presentationen (C). Skriv en lokal definition i
+dokumenthuvudet eller exportera den från ett paket. Här är hela
+[exempelpaketet](exempel/deklarationer/info.pipe).
+
+```text
+[pipe:1.0|>
+  package:"bazer/info":version("2.0.0")
+
+  [element:varning|>
+    placement:block
+    content:blocks
+    property:title:type(string):optional(true):default(true)
+    view:callout:tone(warning):headingFrom(title)
+  <]
+<]
+```
+
+`property:title` deklarerar en rubrik. `optional(true)` låter den
+utelämnas och `default(true)` låter oss ange den utan att skriva ut
+egenskapsnamnet. `view` väljer en roll som redigeraren och olika
+exportmål kan tolka. `tone(warning)` är ett fast värde i definitionen.
+`headingFrom(title)` binder rutans rubrik till den egna egenskapen
+`title`. Namnet före `From` anger vad värdet betyder i vyn.
+
+En enkel vy får automatiskt de innehållsplatser som rollen förväntar
+sig. För varningen är det en underförstådd `body`.
+Här är samma vy med alla redigerbara platser utskrivna.
+
+```text
+[view|>
+  [callout:tone(warning)|>
+    field:title
+    body
+  <]
+<]
+```
+
+I `callout` är det valfria fältet före `body` rutans rubrik.
+`field:title` och `headingFrom(title)` ger därmed samma bindning.
+Välj en av formerna. `body` återanvänder innehållet enligt `content`.
+Ett element med `content:empty` saknar `body`. Se
+[vymallarnas tre byggstenar](VYMALLAR.md#tre-byggstenar).
+
+```text
+[info.varning:"Viktigt"|>
+Ta med en [b|ficklampa].
+<]
+```
+
+Ändra rubriken i rutan. Bara `Viktigt` ska ersättas i dokumentet.
+Mallen, huvudets `title` och fetstilen i texten lämnas orörda.
+Jämför [före](exempel/deklarationer/fore.pipe) och
+[efter](exempel/deklarationer/efter.pipe). I en lokal definition
+utan `package` prövar vi det reserverade prefixet `local`, exempelvis
+`local.varning`. Läs mer om [standardbiblioteket](ELEMENT.md#deklarationer-i-standardbiblioteket)
+och [paketens ansvar](TILLAGG.md#deklarativa-paket).
+
+## Namngivna platser och upprepning
+
+Vi kombinerar [A och B](UPPREPNING.md). `content` beskriver hur
+innehållet delas upp i namngivna platser. `view` kan använda rollens
+förval eller binda platserna uttryckligen. Välj en vy per element.
+Upprepningen påverkar aldrig hur Pipe hittar ett blocks yttre gränser.
+
+### Listor
+
+```text
+[element:ul|>
+  placement:block
+  [content|>
+    [repeat:items:line(">"):depth(level)|>
+      body:label:as(inline)
+      body:details:as(blocks)
+    <]
+  <]
+  target:branch:subtree(items,level)
+  view:list:style(bullet)
+  [command:addChild|>
+    input:text:type(string):label("Posttext")
+    run:insertItem:at(lastChild):textFrom(text)
+  <]
+  [editor|>
+    action:splitItem:in(label):key(Enter):label("Dela post")
+    action:indentBranch:in(label):key(Tab):label("Gör till underpost")
+    action:outdentBranch:in(label):key("Shift+Tab"):label("Flytta upp en nivå")
+    action:addChild:in(label):label("Lägg till underpost")
+  <]
+<]
+```
+
+`repeat:items` skapar en ordnad följd. Varje post äger sin nivå
+`level`, sin formaterade text `label` och sina eventuella barnblock
+`details`. `line(">")` börjar en post. `depth(level)` räknar
+sammanhängande markörer före ett mellanslag. Första nivån är ett.
+Gå högst ett steg djupare åt gången. `> > 10 kg` har nivå ett.
+Ett avgränsat barnblock hör till senaste posten. Utan en sådan post
+är blocket felplacerat. Markörer inuti barnet påverkar aldrig listan.
+
+`ol` har samma innehåll, mål och kommandon med `view:list:style(number)`. I `ul` kan
+enradsformen ovan ersättas med följande mall med samma betydelse.
+
+```text
+[view|>
+  [list:style(bullet)|>
+    [repeat:items:as(item):levelFrom(level)|>
+      body:label
+      body:details
+    <]
+  <]
+<]
+```
+
+I en vy går `repeat` igenom befintliga poster i källordning.
+Slå upp `level`, `label` och `details` på den aktuella posten.
+Rollen `list` bygger trädet från nivåerna. En gren som flyttas omfattar
+posten och allt fram till nästa post på samma eller grundare nivå,
+eller till listans slut. Vid nivåbyte ändras bara postmarkörerna i
+grenen. Se [exemplet med kod](NASTLADE-BLOCK.md).
+
+### Tabeller
+
+```text
+[element:table|>
+  placement:block
+  property:syntax:type(string):optional(true)
+  [content|>
+    [repeat:rows:line(">"):header("^",isHeader)|>
+      [repeat:cells|>
+        split:"|"
+        nextLine:"|":when(syntax,cells)
+        body:value:as(inline)
+      <]
+    <]
+  <]
+  target:column:sameIndex(rows,cells)
+  [view|>
+    [table|>
+      [repeat:rows:as(row):headerFrom(isHeader)|>
+        [repeat:cells:as(cell)|>
+          body:value
+        <]
+      <]
+    <]
+  <]
+  [command:insertEmptyColumn|>
+    run:insertColumn:side(before)
+  <]
+  [command:insertNamedColumn|>
+    input:title:type(string):label("Kolumnrubrik")
+    run:insertColumn:side(before):headingFrom(title)
+  <]
+  [editor|>
+    action:nextCell:in(cell):key(Tab):label("Nästa cell")
+    action:previousCell:in(cell):key("Shift+Tab"):label("Föregående cell")
+    action:insertEmptyColumn:in(cell):label("Infoga tom kolumn före")
+    action:insertNamedColumn:in(cell):label("Infoga namngiven kolumn före")
+  <]
+<]
+```
+
+`repeat:rows` läser datarader med `>` och högst en första rubrikrad
+med `^`. `isHeader` är ett booleskt värde per rad. Varje rad har
+en egen samling `cells` och varje cell en egen `value`. Den utskrivna
+vyn i standardbiblioteket är likvärdig med `view:table`.
+
+- `[table|>` använder `split`. Dela vid oskyddade `|` på översta
+  nivån med mellanslag eller innehållsgräns på båda sidor.
+  Bevara kompletta element, skyddade tecken och marginaler.
+- `[table:syntax(cells)|>` väljer `nextLine`. Första cellen börjar
+  på tabellradens öppningsrad. Varje följande cell börjar på en
+  egen rad med `|`. En ensam markör ger en tom cell.
+- `when(syntax,cells)` väljer skrivsätt utifrån en namngiven egenskap
+  på elementet. Saknas egenskapen gäller den ovillkorliga regeln.
+  Annars ska exakt ett alternativ matcha. Bevara ett okänt skrivsätt
+  i källäge. Använd samma regel för läsning och skrivning.
+
+En tom cell har en redigerbar plats. En saknad cell ger fel antal
+kolumner. Kontrollera alla rader före en kolumnändring och spara
+ändringen som ett enda ångrasteg. [Båda skrivsätten](LISTOR-TABELLER.md#samma-prov-i-båda-formerna)
+ska ge samma rutnät och kommandon.
+
+### Kontrollera platserna
+
+Ett enkelt `content:inline` ger en enda `body`. I ett `content`-block
+anger `body:namn:as(typ)` en plats per förekomst. I vyn återanvänder
+`body:namn` den platsen. `body:place:as(label)` binder till exempel
+[resepaketets](exempel/deklarationer/upprepning.pipe) plats `place`
+till listpostens `label`. `as(item)` på `repeat` väljer barnets roll.
+
+Kontrollera namn, typer och bindningar i definitionen även för tomma
+samlingar. Varje redigerbar innehållsplats ska användas exakt en gång
+per förekomst. Enradig `view` kräver att namn och typer redan passar
+rollens förval. Ett fel i mallen får aldrig skriva om dokumentet.
+
+## Semantiska mål
+
+Vi har valt [B, en namngiven relation](SEMANTISKA-MAL.md#b-ge-en-relation-ett-lokalt-namn).
+`target` står i elementet bredvid `content` och `view`. Det anger
+vilka förekomster som hör ihop vid en redigering. Namnet är lokalt
+och unikt inom elementet. Ange en relation per mål. Argumenten
+hämtar namn från `content`, även när vyn använder andra namn.
+
+| Deklaration | Urval från den aktiva förekomsten |
+| --- | --- |
+| `target:branch:subtree(items,level)` | Ta posten i `items` och alla direkt följande poster vars `level` är större än startpostens. Stanna vid första post på samma eller grundare nivå. Varje post tar med sina barnblock. |
+| `target:column:sameIndex(rows,cells)` | Hitta cellens position inom dess egen rad. Ta cellen på samma position i varje rad i `rows`, inklusive eventuell rubrikrad. En tom cell räknas. Saknas en träff misslyckas hela urvalet. |
+
+I [resepaketet](exempel/deklarationer/upprepning.pipe) heter samlingen
+`stops` och nivåfältet `depth`. Med `target:branch:subtree(stops,depth)`
+får listrollen samma `branch` som i `ul` och `ol`.
+
+Kontrollera bindningarna när paketet läses, även utan data. `subtree`
+kräver en upprepning och dess deklarerade nivåfält. `sameIndex` kräver
+en yttre upprepning med en inre upprepning. En rolloperation som kräver
+ett mål ska kunna lita på att relationen avser samma platser som vyn.
+Rapportera saknade, dubbla eller felbundna mål i definitionen.
+
+Utgå från en entydig förekomst i en viss dokumentrevision och använd
+modellens källordning. Två likadana texter är fortfarande två platser.
+Rollen kontrollerar sedan hela ändringen. En tabell kan till exempel
+ha en komplett första kolumn men olika långa rader. Då går det att
+välja kolumnen men en flytt ska nekas. Se [läsproven](SEMANTISKA-MAL.md#två-läsprov).
+
+## Redigeringskommandon
+
+Vi kombinerar [A och B för kommandon](KOMMANDON.md). I en
+elementdefinition får ett valfritt `editor` erbjuda åtgärder. Varje
+`action` väljer en operation som rollen redan stöder eller ett lokalt
+`command` med egna argument. Samma kommando ska fungera från en meny,
+en knapp och en tangent. Åtgärder körs bara på användarens initiativ.
+
+### A. Erbjud en åtgärd i vyn
+
+```text
+[editor|>
+  action:unwrap:label("Ta bort länken")
+<]
+```
+
+- Namnet efter `action:` är målet. `label` anger texten i gränssnittet.
+  Utan `in` gäller åtgärden den aktiva elementförekomsten. `unwrap`
+  tar bort länkens ram och behåller den formaterade texten.
+  `unset:property(language)` tar bort kodens valfria språkuppgift.
+- `in(label)` begränsar en åtgärd till listpostens text. Namnet avser
+  platsen i rollen, även om källan kallar den `place`. `in(cell)` gäller
+  en aktiv cell. Ett barnblock som kod i `details` har en egen yta.
+  En tangent där får aldrig dela eller flytta den omgivande posten.
+- `key` föreslår ett lokalt kortkommando. Användarens tangentval har
+  företräde. För en otillgänglig åtgärd behåller tangenten sitt vanliga
+  beteende. Två bindningar som konkurrerar i samma läge är ett fel.
+
+I [listorna](#listor) delar Enter posten vid markören. Den första
+delen behåller barn och detaljer. Den andra blir ett syskon efter
+hela grenen. Tab flyttar grenen under föregående syskon och Skift+Tab
+flyttar den upp en nivå. I [tabellen](#tabeller) används samma
+tangenter för nästa respektive föregående cell. Vid yttergränsen
+kan fokus lämna tabellen utan att dokumentet ändras.
+
+### B. Ge en operation ett namn och argument
+
+```text
+[command:insertNamedColumn|>
+  input:title:type(string):label("Kolumnrubrik")
+  run:insertColumn:side(before):headingFrom(title)
+<]
+```
+
+`command` står bredvid `view` och `editor`. Ett element får deklarera
+flera kommandon. Varje kommando har ett unikt namn, noll eller flera
+`input` följda av **exakt en** `run`. `run` får bara anropa en
+operation som värden erbjuder för rollen. Lokala kommandon får inte
+anropa varandra eller skugga rollens operationer.
+
+`input:title` begär ett strängvärde som bara finns under anropet.
+`headingFrom(title)` hämtar argumentet därifrån. `heading("Spår")`
+är motsvarande fasta värde. Ange varje argument en gång. Kontrollera
+namn, typer, obligatoriska argument och tillåtna platser när paketet
+läses. Ett värde från användaren behandlas som data och skrivaren
+skyddar eventuella Pipe-tecken.
+
+`insertNamedColumn` infogar en kolumn före den aktiva kolumnen i
+samtliga rader. Bara rubrikraden får texten. Om rubrikrad saknas är
+kommandot otillgängligt. `insertEmptyColumn` fungerar även då.
+`addChild` gör en ny post till sista barn under den aktiva posten.
+Den tidigare grenen och alla barnblock ska behålla sitt innehåll.
+
+Kontrollera markeringen, dokumentrevisionen och strukturen innan
+ändringen tillämpas. Avbryt, inaktuellt mål eller fel lämnar dokumentet
+orört. Läs om resultatet och spara hela åtgärden som ett ångrasteg
+enligt [redigeringskontraktet](TILLAGG.md#samma-redigeringskontrakt).
+I paketet behåller vi de korta rolloperationerna. Internt prövar vi
+[fyra verb](OPERATIONER.md) med de namngivna målen. `insertItem` med
+`lastChild` infogar efter hela `branch`. `insertColumn` med `before`
+infogar före varje cell i `column`. Generella `run`-rader och
+kommandokedjor ingår inte i paketsyntaxen.
+
 ## Åtta områden att pröva
 
 ### 1. Radindelning och stycken
@@ -156,9 +545,10 @@ Filnamnet är varm_tröja.txt.
 Kommat ligger utanför markeringen. Understreck är vanliga tecken.
 I utkastets `b|varm_tröja` behöver läsaren känna till regeln för ord,
 skiljetecken och understreck. I `[b|varm tröja]` räcker det att flytta
-den avslutande hakparentesen för att även markera kommat. I förslaget
-är `b|varm_tröja` vanlig text. Prova gärna `b|` som ett frivilligt
-skrivkommando i redigeraren innan vi överväger det som filsyntax.
+den avslutande hakparentesen för att även markera kommat. I alternativet
+med bara hakparenteser är `b|varm_tröja` vanlig text. I försöket med
+`shorthand:word` i [standard.pipe](../standard.pipe) blir `varm_tröja`
+ett enda fetstilt ord enligt [ordregeln](ELEMENT.md#kortformen-för-ett-ord).
 
 Samma tecken kan ha flera format. Om ”varm tröja” redan är fet och
 användaren kursiverar ”tröja och” blir ett möjligt resultat följande.
@@ -194,8 +584,8 @@ saknar mål, även om länktexten råkar se ut som en adress.
 #### När får namnet utelämnas?
 
 - Varje element får utse högst en standardegenskap. Elementets definition
-  avgör vad ett namnlöst värde betyder. I förslaget har `a` egenskapen
-  `url` och `code` egenskapen `language`.
+  avgör vad ett namnlöst värde betyder. `a` har `url`, `code` har
+  `language` och dokumenthuvudets `pipe` har `syntax`.
 - Ett enda namnlöst värde får stå först, direkt efter elementnamnet och
   eventuell storlek, med `:` som inledning. Övriga egenskaper måste
   anges med namn. Flera argument till samma egenskap kräver den fulla
@@ -209,6 +599,12 @@ understreck först, sedan bokstäver, siffror, understreck eller bindestreck.
 `[a:karta|Karta]` och `[a:url("karta")|Karta]` har båda det relativa målet
 `karta`. Ett inledande snedstreck ändrar målet och kräver citattecken,
 som i `[a:"/karta"|Karta]`. Samma regler gäller för namngivna värden.
+
+Vi prövar också ociterade värden med en eller flera siffergrupper
+åtskilda av punkt, exempelvis `1`, `1.0` och `1.3.2`. Varje grupp
+måste innehålla minst en siffra (0–9). Läs värdet som text tills
+egenskapens typ är känd. Då kan `size:range(1,6)` ange två heltal
+och `pipe:1.10` behålla sitt versionsnummer utan avrundning.
 
 Inuti citattecknen hör kommatecken, parenteser, kolon, hakparenteser
 och lodstreck till värdet. `\"` står för ett citattecken och `\\` för

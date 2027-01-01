@@ -1,0 +1,14 @@
+[pipe:1.0|>
+  title:"Resan till fyren"
+  author:"Sebastian Öberg"
+
+  use:"bazer/info":version("2.0.0"):path("./info.pipe"):as(info)
+<]
+
+h1|Resan till fyren
+
+[info.varning:"Före avfärd"|>
+Ta med en [b|ficklampa].
+<]
+
+title:"Det här är vanlig text"

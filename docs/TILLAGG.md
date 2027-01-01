@@ -4,6 +4,46 @@ Tillägg använder [den gemensamma blockformen](FLERRADIGT.md). Namn,
 gränssnitt och register nedan är skisser. Inga paket behöver hämtas
 för att läsa exemplen.
 
+## Deklarativa paket
+
+Läs [dokumenthuvudet](SYNTAX.md#dokumenthuvud) med en fast uppsättning
+deklarationer. `package` ger den aktuella filen en paketidentitet.
+`use` hämtar definitioner ur ett namngivet paket som värden har
+tillgång till. Båda har `name` som standardegenskap. En definition
+utan `package` gäller bara i det egna dokumentet.
+
+Jämför [standardbiblioteket](../standard.pipe) och det lokala
+[varningspaketet](exempel/deklarationer/info.pipe). Båda beskriver
+element med samma byggstenar. Standardbiblioteket levereras med
+språkversionen. Övriga paket registreras under ett lokalt alias,
+som `info` i [exempeldokumentet](exempel/deklarationer/fore.pipe).
+Ett paket får inte ersätta ett standardnamn, kapa ett annat alias
+eller lägga till syntax som måste kännas igen före paketet. Vid en
+beroendecykel ska läsaren visa kedjan och lämna berörda element orörda.
+
+**Från definition till redigering.** Värden kan bygga samma gränssnitt
+för ett deklarativt element som för ett element med egen kod.
+
+| Operation | För `info.varning` |
+| --- | --- |
+| `parse` | Bind det namnlösa argumentet till `title`. Behåll kopplingen till källan och läs innehållet som block. |
+| `render` | Skapa en ruta med tonen `warning`, rubriken bunden till `title` och blocken i `body`. |
+| `edit` | Byt enbart titelvärdet. Om det saknas, lägg till egenskapen i deklarationen. |
+| `write` | Skapa en ny förekomst med en pil och vanliga block i innehållet. |
+
+[Vymallens tre byggstenar](VYMALLAR.md#tre-byggstenar) räcker för
+de första nio elementen och varningen. Listor och tabeller använder
+även [`repeat`](UPPREPNING.md). En värd kan översätta både
+`headingFrom(title)` och `field:title` på rubrikplatsen till samma
+bindning. Den pekar på egenskapen i den aktuella förekomsten.
+`body` pekar på dess innehåll. Kontrollera roller och bindningar när
+paketet läses. Bevara källan vid fel. En mall får aldrig starta kod.
+
+Med ett eget radformat som i `bazer.tur` nedan räcker en vymall bara
+till presentationen. För att läsa och ändra en tid behövs även en
+läsare för rader och fält med källpositioner. En sådan kan senare bli
+en gemensam byggsten. Här visar vi hur det kan fungera med egen kod.
+
 ## Samma dokument i tre miljöer
 
 ~~~text
@@ -126,8 +166,8 @@ innan filen ändras. Jämför därför även antal hållplatser, namn och
 
 ## Listor och tabeller
 
-Pröva [listan och tabellen](LISTOR-TABELLER.md) som två lokala
-standardtillägg med samma åtkomst som ett externt tillägg. Pipe läser
+[Listorna och tabellen](LISTOR-TABELLER.md) ingår i [standardbiblioteket](../standard.pipe)
+och har samma åtkomst som ett externt tillägg. Pipe läser
 öppningen, egenskaperna och avslutningen även om tillägget saknas.
 Inuti blocket avgör respektive tillägg vad en rad som börjar med `>`
 betyder. I `code` är samma tecken en del av koden.
@@ -194,6 +234,12 @@ ram och verifiera hela det omgivande blocket.
 
 ### Samma redigeringskontrakt
 
+Ett deklarativt paket anger [semantiska mål](SYNTAX.md#semantiska-mål)
+med `target`. Värden beräknar urvalet i samma modell som vyn använder.
+Rollen kontrollerar att operationen tillåts. Ett tillägg med egen kod
+måste uppfylla samma krav på entydiga förekomster, giltig struktur
+och en gemensam dokumentrevision.
+
 | Steg | Lista | Tabell |
 | --- | --- | --- |
 | `parse` | Nivå, posttext, förälder och varje grens intervall | Radtyp, cellintervall, avgränsare och mellanrum |
@@ -250,10 +296,12 @@ efter användarens val. Ett tänkbart manifest för exemplet är
 pilar. Kärnan hittar först gränserna med hjälp av pilarna i filen.
 Den kan sedan kontrollera att formen stämmer med manifestet.
 
-Håll isär tre versioner. `format("1")` i dokumentet beskriver hur turen är
-skriven. `pipeApi` anger vilket gränssnitt värden behöver erbjuda.
-Paketversionen identifierar en utgåva av tillägget. En buggfix i
-visningen ska därför kunna installeras utan diff i alla dokument.
+Håll isär dokumentets syntaxversion, paketversionen, elementformatet
+och gränssnittets version. `[pipe:1.0]` väljer grammatiken för filen.
+`format("1")` beskriver hur turen är skriven. `pipeApi` anger vilket
+gränssnitt värden behöver erbjuda för körbar kod. Paketversionen
+identifierar en utgåva av tillägget. Vid en ändring av en exakt
+paketversion i `use` ska själva resan kunna stå kvar orörd.
 
 Ett centralt register kan senare erbjuda följande arbetsgång.
 

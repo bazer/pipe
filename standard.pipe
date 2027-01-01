@@ -1,0 +1,152 @@
+[pipe:1.0|>
+  package:"pipe/standard":version("0.1.0")
+
+  [element:p|>
+    placement:block
+    content:inline
+    shorthand:paragraph
+    view:paragraph
+  <]
+
+  [element:h|>
+    placement:block
+    content:inline
+    size:range(1,6)
+    shorthand:line
+    view:heading:levelFrom(size)
+  <]
+
+  [element:b|>
+    placement:inline
+    content:inline
+    shorthand:word
+    view:strong
+  <]
+
+  [element:i|>
+    placement:inline
+    content:inline
+    shorthand:word
+    view:emphasis
+  <]
+
+  [element:a|>
+    placement:inline
+    content:inline:requireText(true)
+    property:url:type(string):minLength(1):optional(false):default(true)
+    disallowDescendant:a
+    view:link:targetFrom(url)
+    [editor|>
+      action:unwrap:label("Ta bort länken")
+    <]
+  <]
+
+  [element:n|>
+    placement:inline
+    content:empty
+    view:lineBreak
+  <]
+
+  [element:_|>
+    placement:inline
+    content:empty
+    view:nonBreakingSpace
+  <]
+
+  [element:raw|>
+    placement:allow(inline,block)
+    content:literal
+    view:text
+  <]
+
+  [element:code|>
+    placement:allow(inline,block)
+    content:literal
+    property:language:type(string):optional(true):default(true)
+    view:code:languageFrom(language)
+    [editor|>
+      action:unset:property(language):label("Ta bort språk")
+    <]
+  <]
+
+  [element:ul|>
+    placement:block
+    [content|>
+      [repeat:items:line(">"):depth(level)|>
+        body:label:as(inline)
+        body:details:as(blocks)
+      <]
+    <]
+    target:branch:subtree(items,level)
+    view:list:style(bullet)
+    [command:addChild|>
+      input:text:type(string):label("Posttext")
+      run:insertItem:at(lastChild):textFrom(text)
+    <]
+    [editor|>
+      action:splitItem:in(label):key(Enter):label("Dela post")
+      action:indentBranch:in(label):key(Tab):label("Gör till underpost")
+      action:outdentBranch:in(label):key("Shift+Tab"):label("Flytta upp en nivå")
+      action:addChild:in(label):label("Lägg till underpost")
+    <]
+  <]
+
+  [element:ol|>
+    placement:block
+    [content|>
+      [repeat:items:line(">"):depth(level)|>
+        body:label:as(inline)
+        body:details:as(blocks)
+      <]
+    <]
+    target:branch:subtree(items,level)
+    view:list:style(number)
+    [command:addChild|>
+      input:text:type(string):label("Posttext")
+      run:insertItem:at(lastChild):textFrom(text)
+    <]
+    [editor|>
+      action:splitItem:in(label):key(Enter):label("Dela post")
+      action:indentBranch:in(label):key(Tab):label("Gör till underpost")
+      action:outdentBranch:in(label):key("Shift+Tab"):label("Flytta upp en nivå")
+      action:addChild:in(label):label("Lägg till underpost")
+    <]
+  <]
+
+  [element:table|>
+    placement:block
+    property:syntax:type(string):optional(true)
+    [content|>
+      [repeat:rows:line(">"):header("^",isHeader)|>
+        [repeat:cells|>
+          split:"|"
+          nextLine:"|":when(syntax,cells)
+          body:value:as(inline)
+        <]
+      <]
+    <]
+    target:column:sameIndex(rows,cells)
+    [view|>
+      [table|>
+        [repeat:rows:as(row):headerFrom(isHeader)|>
+          [repeat:cells:as(cell)|>
+            body:value
+          <]
+        <]
+      <]
+    <]
+    [command:insertEmptyColumn|>
+      run:insertColumn:side(before)
+    <]
+    [command:insertNamedColumn|>
+      input:title:type(string):label("Kolumnrubrik")
+      run:insertColumn:side(before):headingFrom(title)
+    <]
+    [editor|>
+      action:nextCell:in(cell):key(Tab):label("Nästa cell")
+      action:previousCell:in(cell):key("Shift+Tab"):label("Föregående cell")
+      action:insertEmptyColumn:in(cell):label("Infoga tom kolumn före")
+      action:insertNamedColumn:in(cell):label("Infoga namngiven kolumn före")
+    <]
+  <]
+<]

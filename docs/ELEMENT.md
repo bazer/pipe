@@ -25,7 +25,7 @@ Hela raden är en rubrik. Bara **tröjan** har extra fetstil, kommat hör
 till den vanliga rubriktexten och *ren ull* är kursivt. Samma `b|tröjan` först
 på en egen rad ger fetstil i ett stycke.
 
-## Nio element
+## Tolv standardelement
 
 | Element | Skrivsätt | Betydelse och visuell redigering |
 | --- | --- | --- |
@@ -38,6 +38,9 @@ på en egen rad ger fetstil i ett stycke.
 | `_` | `[_]` | Ett fast mellanslag. Infoga via kommando och visa med övriga osynliga tecken. |
 | `raw` | `[raw\|[b\|hej]\|]` eller block med `[raw\|>>` | Visa exakt text med omgivningens typografi. |
 | `code` | `[code:js\|items[0]\|]` eller block med `[code:js\|>>` | Visa kod. Välj, byt eller ta bort språk utan att ändra koden. |
+| `ul` | `[ul\|>` med `>` och `>>` | Punktlista. Flytta en gren med underposter och tillhörande block. |
+| `ol` | `[ol\|>` med samma poster | Numrerad lista. Räkna om numren i vyn. |
+| `table` | `[table\|>` eller `[table:syntax(cells)\|>` | Redigera samma rutnät och behåll det valda skrivsättet. |
 
 Text är grundinnehållet. `n` och `_` tar ingen egen text och kan tas
 bort som ett tecken. Begränsa kortformen för enstaka ord till `b` och
@@ -48,12 +51,74 @@ En rubrik kan redan visas med fet stil. Visa därför även aktiva format
 i verktygsfältet när markören står i ordet. Annars kan man inte säkert
 se vilka ord som förblir feta när rubriken görs om till ett stycke.
 
+## Deklarationer i standardbiblioteket
+
+[Nya standard.pipe](../standard.pipe) beskriver alla tolv element med
+[deklarationer och vymallar](SYNTAX.md#elementdefinitioner-och-vymallar).
+[2019 års utkast](standard.pipe) finns kvar som jämförelse. Huvudet
+och språket för definitioner är en liten fast del av Pipe. De måste
+gå att läsa innan det finns några registrerade dokumentelement.
+
+### Vad kan vi beskriva i filen?
+
+- `element` har `name` som standardegenskap. `placement:inline` och
+  `placement:block` anger en placering. `placement:allow(inline,block)`
+  tillåter båda med en namngiven egenskap som tar två argument.
+- En enkel `content` väljer mellan `empty`, `inline`, `blocks` och `literal`.
+  `requireText(true)` kräver synlig text även när den ligger inuti
+  andra element. `disallowDescendant:a` förbjuder en länk på alla djup.
+  Skyddade tecken i `literal` är text och blir aldrig barn.
+- I ett `content`-block deklarerar `repeat` en samling. Varje post
+  får egna [namngivna platser](SYNTAX.md#namngivna-platser-och-upprepning).
+  Tabellens rader har var sin samling celler.
+- [`target`](SYNTAX.md#semantiska-mål) ger en relation ett lokalt namn.
+  `ul` och `ol` väljer en hel gren med `target:branch:subtree(items,level)`.
+  `table` väljer en cell per rad med `target:column:sameIndex(rows,cells)`.
+  Samma relationer är tillgängliga för egna element.
+- Varje `property` har ett namn, en typ och två oberoende flaggor.
+  `optional` anger om värdet får saknas. `default` tillåter att namnet
+  utelämnas. Högst en egenskap per element får ha `default(true)`.
+  `minLength(1)` kräver en icke-tom sträng för länkens `url`.
+- `shorthand` anger vilken av språkets befintliga kortformer som gäller.
+  `paragraph` binder vanlig brödtext till `p`. `line` ger en hel rad för
+  `h` med obligatorisk nivå enligt `size:range(1,6)`. `word` används av
+  `b` och `i` i försöket med ordgränser. Endast språkversionens
+  standardbibliotek får tilldela kortformer. Installerade paket får
+  aldrig ändra hur en befintlig textrad avgränsas.
+- `view` anger en roll med fasta värden och bindningar. `levelFrom(size)`
+  binder rubriknivån till siffran i elementnamnet. `targetFrom(url)`
+  och `languageFrom(language)` binder egenskaper till ett länkmål
+  respektive ett valfritt kodspråk. `body` följer av `content`.
+  [Enkel vy](VYMALLAR.md#tio-element) och [utskriven mall](UPPREPNING.md#b-skriv-ut-hur-varje-plats-visas)
+  använder samma bindningar.
+- [`editor` och `command`](SYNTAX.md#redigeringskommandon) kopplar
+  åtgärder till aktiva platser. Ett namngivet kommando tar emot
+  lokala värden och anropar en operation på rollen.
+
+### Vad behöver värdprogrammet kunna?
+
+| Element | Definitionen väljer | Gemensamt beteende som behöver kod |
+| --- | --- | --- |
+| `p` | Stycke med inline-innehåll | Hitta styckegränser, dela och foga ihop stycken |
+| `h` | Rubrik, nivå 1–6 | Läsa nivån i namnet och ändra enbart siffran |
+| `b`, `i` | Stark eller betonad text och kortform för ord | Hitta ordslut, dela och kombinera markeringar |
+| `a` | Egenskaper, förbjudna barn och vymall | Ändra länkens mål eller text oberoende med rätt citering |
+| `n`, `_` | Radbyte respektive fast mellanslag | Flytta markören förbi och radera som ett tecken |
+| `raw`, `code` | Ordagrann text, presentation och eventuellt språk | Bevara tecken och välja en ledig avslutare vid inklistring |
+| `ul`, `ol` | Nivå, text och barnblock per post, liststil och `branch` | Beräkna grenens intervall, kontrollera flyttmål och bevara källan |
+| `table` | Radtyp, celler, avgränsare och `column` | Hitta cellerna, kontrollera radbredd och ändra hela kolumnen i ett steg |
+
+I [det gemensamma provet](exempel/deklarationer/vyer.pipe) innehåller
+en varningsruta bland annat en länk med fetstil och ett kodblock.
+`view:link:targetFrom(url)` och [den utskrivna länkmallen](VYMALLAR.md#a-låt-vyn-räcka)
+ska ge samma länkdialog och samma källändring. Själva vyn väljer
+aldrig ordgränser, blockavslutare eller hur ett länkmål citeras.
+
 ## Kortformen för ett ord
 
 [2019 års utkast](syntax.pipe#L45-L52) har redan skillnaden mellan rad och
-ord. [Det nyare förslaget](SYNTAX.md#3-markera-precis-de-tecken-som-avses)
-lämnar ordformen utanför filsyntaxen. Jag föreslår att vi provar den i filen
-med följande avgränsning.
+ord. I [standardbiblioteket](../standard.pipe) prövar vi ordformen
+som filsyntax. Jämför med [enbart hakparenteser](SYNTAX.md#3-markera-precis-de-tecken-som-avses).
 
 1. `b|` och `i|` känns igen i början av textinnehåll, exempelvis direkt
    efter `h2|` eller länkens inledande deklaration, samt efter blanktecken,
@@ -123,8 +188,11 @@ formen med hakparenteser får innehålla andra element.
 | `a` | Nej | Ja | Ja | Nej | Ja | Ja |
 | `raw` eller `code` | Nej | Ordagrant | Nej | Nej | Nej | Nej |
 | `n` eller `_` | Nej | Nej | Nej | Nej | Nej | Nej |
+| `ul`, `ol` | I `details` | I `label` | I `label` | I `label` | I `label` | I `label` |
+| `table` | Nej | I celler | I celler | I celler | I celler | I celler |
 
-Blockkolumnen omfattar `p`, `h` och blockformerna av `raw` och `code`.
+Blockkolumnen omfattar `p`, `h`, `ul`, `ol`, `table` och blockformerna
+av `raw` och `code`. I en listposts `details` krävs avgränsade block.
 Exempelvis är `[a:"/api"|[code|getUser()|]]` en länk med kod som text.
 I `[code|[a:"/api"|getUser()]|]` syns alla tecken utan någon länk.
 
@@ -240,6 +308,8 @@ I tabellen betyder ↵ ett fysiskt radslut i filen.
 | `b i a` | I löptext | `pipe` med tillåtna barn enligt tabellen ovan |
 | `n _` | I löptext | `empty`, varken text eller barn |
 | `raw code` | I löptext eller block | `literal`, ett sammanhängande stycke originaltext |
+| `ul ol` | Block | Upprepade poster med formaterad text och barnblock |
+| `table` | Block | Upprepade rader med en följd av formaterade celler |
 
 För `raw` och `code` skiljer vi på två placeringar.
 
@@ -294,9 +364,12 @@ före blocket. Låt skribenten reparera gränsen uttryckligen.
 ## Standardegenskaper
 
 En standardegenskap är den egenskap som får anges utan namn. Varje
-element får ha högst en. I förslaget har `a` standardegenskapen `url`
-och `code` har `language`. Övriga element, inklusive `raw`, saknar
-standardegenskap. Rubriknivån i `h2` hör till elementets storlek.
+element får ha högst en. I standardbiblioteket har `a`
+standardegenskapen `url` och `code` har `language`. Tabellens valfria
+`syntax` måste alltid namnges. Rubriknivån i `h2`
+hör till elementets storlek. I [dokumenthuvudet](SYNTAX.md#dokumenthuvud)
+har `pipe` standardegenskapen `syntax`. Därför blir `[pipe:1.0]` och
+`[pipe:syntax("1.0")]` samma huvud. Huvudet är skilt från dokumentelementen.
 
 Håll isär fyra frågor när vi beskriver en egenskap. Redan i
 [det äldre utkastet](standard.pipe#L10-L17) deklarerades `optional`
@@ -378,13 +451,9 @@ bli en klickbar länk med ett gissat mål.
    [skrivprov 5](SKRIVPROV.md#5-länkar) för att avgöra vilket som
    passar bäst när redigeraren skapar en ny länk. Om långa adresser
    stör läsningen i båda fallen, pröva referenser separat.
-4. **Innehåll i nya block.** Pröva [listor och tabeller](LISTOR-TABELLER.md)
-   med [samma gränssnitt som andra tillägg](TILLAGG.md). Låt samma
-   rutnät redigera båda tabellformerna. Pröva [ett kodblock i en
-   listpost](NASTLADE-BLOCK.md) och kontrollera att blocket bevaras
-   även utan sitt tillägg.
+4. **Operationer.** Pröva om [fyra generella operationer](OPERATIONER.md)
+   kan återanvändas av listor, tabeller och egna element.
 
-Listor, tabeller, bilder, relativa rubriknivåer, referenser och egna
-element ligger utanför de nio element vi nu provar.
-Alla nio element ovan måste kunna skapas, ändras, tas bort och ångras
-visuellt innan de ingår i en publicerbar version.
+Bilder, relativa rubriknivåer, referenser och egna element ligger
+utanför de tolv standardelementen. Alla tolv ska gå att skapa, ändra,
+ta bort och ångra visuellt innan de ingår i en publicerbar version.

@@ -1,0 +1,22 @@
+[pipe:1.0|>
+  title:"Resan till fyren"
+  use:"bazer/info":version("2.0.0"):path("./info.pipe"):as(info)
+<]
+
+h2|Resan till fyren
+
+[info.varning:"Viktigt"|>
+Utresa från [a:"/karta"|södra [b|kajen]].[n]Gå [i|minst] 12[_]m.
+
+Jämför [raw|[n]|] med [code:js|a < b|].
+
+[raw|>>
+  [b|Södra kajen]
+<<]
+
+[code:js|>>
+if (a < b) {
+  visa(a);
+}
+<<]
+<]

@@ -5,7 +5,8 @@ ett block och `<]` på egen rad stänger det. Vi går vidare med **A för
 både listor och tabeller**. För tabeller prövar vi också B som ett
 uttryckligt val i samma tillägg. Det ger oss ett tidigt test av att
 samma visuella redigering kan bevara två olika sätt att skriva filen.
-De [nio första elementen](ELEMENT.md#nio-element) är oförändrade.
+`ul`, `ol` och `table` finns i [standard.pipe](../standard.pipe).
+De använder [namngivna innehållsplatser och upprepning](UPPREPNING.md).
 
 ## Listor
 
@@ -257,8 +258,8 @@ konvertering mellan formerna behövs inte för att bevisa detta.
 
 ## Vad ska vi bygga först?
 
-Pröva listan med `>` och tabellen med sina två skrivsätt som två lokala
-[tillägg med samma API](TILLAGG.md#listor-och-tabeller). De tvingar
+Pröva listan med `>` och tabellen med sina två skrivsätt via
+[samma API som externa tillägg](TILLAGG.md#listor-och-tabeller). De tvingar
 oss att pröva två olika redigeringar. En lista behöver flytta befintlig
 källa som en enhet. En tabell behöver göra flera små ändringar samtidigt.
 I båda fallen ska en enda ångraåtgärd återställa originalfilen.

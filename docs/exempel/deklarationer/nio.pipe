@@ -1,0 +1,18 @@
+[pipe:1.0]
+
+h2|Resan till fyren
+
+Ta med b|tröjan, gärna av [i|ren ull].
+Se [a:"/tur"|[b|första] avgången] kl. 18.00.[n]Brygga 4, 12[_]m bort.
+
+Skriv [raw|[n]|] i texten. Läs tiden med [code:js|tur.tid|].
+
+[p|Ett eget stycke.]
+
+[raw|>>
+  [b|Södra kajen]
+<<]
+
+[code:js|>>
+console.log(tur.tid);
+<<]

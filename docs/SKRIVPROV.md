@@ -462,3 +462,90 @@ pröva samma mening med enbart hakparenteser innan vi tar in den i filformatet.
   en rad med `<]` i `raw` och ändra en tid efter ett okänt tillägg.
   Jämför [före](exempel/fri-nastling/fore.pipe) och
   [efter](exempel/fri-nastling/efter.pipe) med och utan tillägget.
+
+## Fortsatta prov med deklarationer
+
+**Nio element ur samma paket.** Läs [det korta dokumentet](exempel/deklarationer/nio.pipe)
+med [standardbiblioteket](../standard.pipe). Rubriken har nivå två.
+Kommat efter ”tröjan” är vanligt. ”Ren ull” är kursivt och ”första”
+är fetstilt inuti länken. `[n]` bryter raden före ”Brygga” och `[_]`
+håller ihop `12` och `m`. I nästa stycke visas `[n]` bokstavligt.
+Det uttryckliga stycket följs av två ordagranna block. De två
+mellanslagen framför `[b|Södra kajen]` finns kvar.
+
+Byt i en kopia av standardbiblioteket ut `view:link:targetFrom(url)`
+mot [den utskrivna länkmallen](VYMALLAR.md#a-låt-vyn-räcka). Samma
+adress och formatering ska gå att läsa tillbaka. Prova sedan `h7|`
+först på en rad. Det är vanlig text. Nivå sju ska inte gå att välja
+för en rubrik. Markera fel för `[a:""|text]` och en länk inuti
+ett fetstilt ord i en annan länk.
+
+**En deklarativ varningsruta.**
+
+1. Öppna [resan](exempel/deklarationer/fore.pipe) med det lokala
+   [paketet](exempel/deklarationer/info.pipe). Hitta dokumentets
+   titel, rubriken i texten och varningsrutans rubrik. Sista raden
+   `title:"Det här är vanlig text"` ska synas som ett vanligt stycke.
+2. Ändra bara rutans rubrik till ”Före avfärd”. Jämför med
+   [facit](exempel/deklarationer/efter.pipe). Bara `Viktigt` ska
+   ersättas. Ångra och jämför med originalet byte för byte.
+3. I en separat kopia, skriv `[pipe:syntax("1.0")|>` och omge raden
+   med `author` med hakparenteser. Ta bort indraget på `use`. Gör om
+   steg 2. Alla tre valen ska stå kvar i källan. Upprepa med LF och CRLF.
+4. Byt `version("2.0.0")` i `use` till `version("2.0.1")`. Nu saknas
+   en matchande paketversion. Ändra dokumenttiteln och kontrollera att
+   hela rutan bevaras i källäge, även fetstilen på ”ficklampa”.
+5. Prova `[pipe:1.10|>` i en läsare som bara känner till `1.0`.
+   Hela dokumentet ska ligga kvar i källäge. Inga paket ska läsas.
+   Prova också en dubbel `syntax` och ett saknat slutcitat i `title`.
+   Bevara de felaktiga raderna och visa felet där det uppstod.
+
+### Tio element i samma dokument
+
+Läs [hela provet](exempel/deklarationer/vyer.pipe) med
+[de gemensamma vyerna](VYMALLAR.md#tio-element). Varje uppgift
+börjar med originalet. Ångra ska återställa samma källtecken.
+
+1. Ändra rubriken ovanför rutan från nivå två till tre. Endast
+   siffran i `h2|` ändras. Titeln i huvudet och rutans rubrik står kvar.
+2. Ta bort rutans rubrik med kommandot för att ta bort en egenskap.
+   `[info.varning:"Viktigt"|>` blir `[info.varning|>`. Kontrollera
+   att det går att lägga tillbaka rubriken på samma plats. En befintlig
+   `:""` ska fortfarande gå att skilja från en utelämnad rubrik.
+3. Ändra länkens mål till `/hamn`. Fetstilen på ”kajen”, radbytet,
+   kursiven och det fasta mellanslaget ska ligga kvar.
+
+~~~diff
+-Utresa från [a:"/karta"|södra [b|kajen]].[n]Gå [i|minst] 12[_]m.
++Utresa från [a:"/hamn"|södra [b|kajen]].[n]Gå [i|minst] 12[_]m.
+~~~
+
+4. Ta bort `[n]` efter punkten. Nu försvinner bara det synliga
+   radbytet. Det andra `[n]` står kvar som tre tecken i `raw`.
+5. Ändra språket till `ts` i kodblocket. Endast `js` på öppningsraden
+   ändras. Exemplet i löptext behåller `js`. Vid HTML-export ska
+   `<` i båda jämförelserna visas som ett tecken. De två inledande
+   mellanslagen i det ordagranna blocket ska synas.
+6. Byt `title` till `caption` i paketets `property` och i `headingFrom`.
+   Gör om steg 2 utan att ändra filen med provet. Det namnlösa värdet
+   ska fortfarande fungera. Byt bara på ett ställe och kontrollera att
+   felet pekar på definitionen och att rutan bevaras.
+
+### En gren och en kolumn
+
+Använd [läsproven för semantiska mål](SEMANTISKA-MAL.md#två-läsprov)
+och [standardbiblioteket](../standard.pipe).
+
+1. Markera Kläder. Alla fyra poster till och med Vantar hör till
+   `branch`. Markera i stället Mössa och flytta sist bland syskonen.
+   Mössa och Varm mössa hamnar tillsammans efter Vantar, före Mat.
+   Upprepa med [resepaketets](exempel/deklarationer/upprepning.pipe)
+   `stops` och `depth`. Byt där bara `depth` i `target` till `level`.
+   Felet ska synas på deklarationen även med en tom lista.
+2. Flytta `column` sist från den tomma tidscellen. Jämför med
+   [diffen för kolumnflytten](OPERATIONER.md#tabell). Upprepa från
+   rubriken Tid och med [en cell per rad](exempel/tabell-celler/fore.pipe).
+   Ångra återställer hela tabellen i ett steg.
+3. Ta bort sista cellen inklusive dess avgränsare i en datarad.
+   Försök flytta första kolumnen. Alla rader har en första cell men
+   radbredderna skiljer sig. Ingen rad får ändras.

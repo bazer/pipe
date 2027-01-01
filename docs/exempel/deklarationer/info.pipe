@@ -1,0 +1,10 @@
+[pipe:1.0|>
+  package:"bazer/info":version("2.0.0")
+
+  [element:varning|>
+    placement:block
+    content:blocks
+    property:title:type(string):optional(true):default(true)
+    view:callout:tone(warning):headingFrom(title)
+  <]
+<]
